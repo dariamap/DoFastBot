@@ -37,7 +37,7 @@ namespace DoFastBot.Controllers
         private async void SendMsg(long chatId)
         {
             TelegramBotClient client = new TelegramBotClient(token);
-            await client.SendTextMessageAsync(chatId, "*Авторизация в систему*\n\nВведите логин своей учетной записи "+chatId.ToString(), ParseMode.Markdown, replyMarkup: new ForceReplyMarkup { Selective = true }); ;
+            await client.SendTextMessageAsync(chatId, "*Авторизация в систему*\n\nВведите логин своей учетной записи "+chatId.ToString(), null,ParseMode.Markdown, replyMarkup: new ForceReplyMarkup { Selective = true }); ;
         }
     }
 }

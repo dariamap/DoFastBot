@@ -23,13 +23,13 @@ namespace DoFastBot
 
         public IConfiguration Configuration { get; }
 
-
+        
 
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
 
-            services.AddControllers().AddNewtonsoftJson(); ;
+            services.AddControllers().AddNewtonsoftJson(); 
             services.AddSwaggerGen(c =>
             {
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "DoFastBot", Version = "v1" });
@@ -42,8 +42,7 @@ namespace DoFastBot
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
-                app.UseSwagger();
-                app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "DoFastBot v1"));
+              
             }
 
             app.UseHttpsRedirection();
@@ -56,6 +55,10 @@ namespace DoFastBot
             {
                 endpoints.MapControllers();
             });
+
+            app.UseSwagger();
+
+            app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "DoFastBot v1"));
         }
     }
 }
