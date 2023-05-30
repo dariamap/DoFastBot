@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using RestSharp;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -36,8 +37,27 @@ namespace DoFastBot.Controllers
       
         private async void SendMsg(long chatId)
         {
-            TelegramBotClient client = new TelegramBotClient(token);
-            await client.SendTextMessageAsync(chatId, "*Авторизация в систему*\n\nВведите логин своей учетной записи "+chatId.ToString(), null,ParseMode.Markdown, replyMarkup: new ForceReplyMarkup { Selective = true }); ;
+            var client = new RestClient("https://statistics-api.wildberries.ru/");
+            var request = new RestRequest("api/v1/supplier/orders", Method.Get);
+            request.AddHeader("Authorization", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhY2Nlc3NJRCI6ImU3NTA1Mjc0LTEyOTItNGI4MS1hMGZhLTkyMDVkMmJkM2YwZSJ9.axDwBYkyH8bGjUF1RT-2CuutcTcRm7dixNrQ7DcUc9Q");
+            request.AddQueryParameter("dateFrom", "2023-05-30T00:59:59");
+            request.AddQueryParameter("flag", "0");
+            try
+            {
+                var queryContent = client.Execute(request).Content;
+
+                TelegramBotClient clientBot = new TelegramBotClient(token); await clientBot.SendTextMessageAsync(chatId, queryContent.Substring(1,300), null, ParseMode.Markdown, replyMarkup: new ForceReplyMarkup { Selective = true }); ;
+            }
+            catch (Exception ex)
+            {
+
+
+            }
+
+
+
+
+
         }
     }
 }
