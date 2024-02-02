@@ -1,9 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using DoFastBot.BotFunctions;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using RestSharp;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -18,20 +17,20 @@ namespace DoFastBot.Controllers
     {
         private static string token { get; set; } = new ConfigurationBuilder().AddJsonFile("appsettings.json").Build().GetSection("BotSetting")["BotToken"];
         [HttpPost]
-        public async Task Post([FromBody] Update update)
+        public async Task<IActionResult> Post([FromBody] Update update)
         {
-            var message = update.Message;
             try
             {
-
-                if (message.Text == "/start")
-                {
-                    SendMsg(message.Chat.Id);
-                }
+                var ret = MainFunctions.recUpdate(update);
+                return Ok();
             }
             catch (Exception ex)
             {
-
+                var errorResponse = new { message = ex.Message };
+                return new ObjectResult(errorResponse)
+                {
+                    StatusCode = 200
+                };
             }
         }
       
@@ -46,18 +45,14 @@ namespace DoFastBot.Controllers
             {
                 var queryContent = client.Execute(request).Content;
 
-                TelegramBotClient clientBot = new TelegramBotClient(token); await clientBot.SendTextMessageAsync(chatId, queryContent.Substring(1,300), null, ParseMode.Markdown, replyMarkup: new ForceReplyMarkup { Selective = true }); ;
+                TelegramBotClient clientBot = new TelegramBotClient(token); 
+                await clientBot.SendTextMessageAsync(chatId, queryContent.Substring(1,300), null, ParseMode.Markdown, replyMarkup: new ForceReplyMarkup { Selective = true }); 
             }
             catch (Exception ex)
             {
 
 
             }
-
-
-
-
-
         }
     }
 }
