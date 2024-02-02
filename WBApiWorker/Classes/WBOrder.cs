@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace WBApiWorker.Classes
 {
-    public class WBOrder
+    public class WBOrder: Order
     {
         public DateTime date { get; set; }
         public DateTime lastChangeDate { get; set; }
