@@ -25,32 +25,32 @@ namespace DoFastBot.BotFunctions
             client = new TelegramBotPro(token);
         }
             
-        public static async Task<bool> recUpdate(Update update)
+        public static async Task<bool> Update(Update update)
         {
             if (update == null) return true;
             switch (update.Type)
             {
                 case UpdateType.Message:
-                    return await recMessage(update.Message);
+                    return await RecieveMessage(update.Message);
                 case UpdateType.CallbackQuery:
                     return await CallBackFunctions.CallBackExecute(update.CallbackQuery);
                 default: 
                     return true;
             }
         }
-        public static async Task<bool> recMessage(Message msg)
+        public static async Task<bool> RecieveMessage(Message msg)
         {
             switch (msg.Text)
             {
                 case "/start":
 
-                    bool isExistUser= DataAccess.checkUser(msg.Chat.Id);
+                    bool isExistUser= DataAccess.CheckUser(msg.Chat.Id);
                     if (!isExistUser)
                     {
-                        var usr = DataFunctions.castUserToDB(msg.From, msg.Chat.Id);
-                        DataAccess.insertUser(usr);
+                        var usr = DataFunctions.CastUserToDB(msg.From, msg.Chat.Id);
+                        DataAccess.InsertUser(usr);
                     }
-                    GenerateWelcomeMsg(msg, isExistUser);
+                    GenerateWelcomeMessage(msg, isExistUser);
                     break;
                 case "/getOrders":
                     SendOreders(msg);
@@ -60,7 +60,7 @@ namespace DoFastBot.BotFunctions
             }
             return true;
         }
-        public static void GenerateWelcomeMsg(Message msg, bool isExistUser)
+        public static void GenerateWelcomeMessage(Message msg, bool isExistUser)
         {
             string msgText = $"Добро пожаловать, {msg.From.FirstName}!";
             List<List<InlineKeyboardButton>> rowList = new List<List<InlineKeyboardButton>>();

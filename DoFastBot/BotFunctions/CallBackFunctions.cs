@@ -15,7 +15,7 @@ namespace DoFastBot.BotFunctions
     public static class CallBackFunctions
     {
 
-        public static TelegramBotPro client;
+        private static TelegramBotPro client;
         private static string token { get; set; } = new ConfigurationBuilder().AddJsonFile("appsettings.json").Build().GetSection("BotSetting")["BotToken"];
         static CallBackFunctions()
         {

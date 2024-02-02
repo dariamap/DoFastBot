@@ -15,21 +15,21 @@ namespace PgData.DataBase
         static DataAccess()
         {
         }
-        public static void setConnection(IConfiguration configuration)
+        public static void SetConnection(IConfiguration configuration)
         {
             pgDB = new PostgreDB(configuration);
         }
-        public static bool checkUser(long chatId)
+        public static bool CheckUser(long chatId)
         {
             var query = "SELECT count(1) FROM reports_obj.wbtg_users WHERE chat_id=@chat_id";
-            long cnt = (long)pgDB.getValue(query, new NpgsqlParameter("chat_id", chatId));
+            long cnt = (long)pgDB.GetValue(query, new NpgsqlParameter("chat_id", chatId));
             if (cnt > 0)
             {
                 return true;
             }
             return false;
         }
-        public static bool insertUser(DBUser user)
+        public static bool InsertUser(DBUser user)
         {
 
             var query = @"INSERT INTO reports_obj.wbtg_users (username,first_name,last_name,registration_date,chat_id) 
@@ -40,14 +40,14 @@ namespace PgData.DataBase
             par.Add(new NpgsqlParameter("last_name", user.LastName));
             par.Add(new NpgsqlParameter("registration_date", DateTime.Now));
             par.Add(new NpgsqlParameter("chat_id", user.ChatId));
-            var insState = pgDB.execNonQuery(query, par);
+            var insState = pgDB.ExecuteNonQuery(query, par);
             return insState;
         }
-        public static bool checkOrInsUser(DBUser user)
+        public static bool CheckOrInsUser(DBUser user)
         {
-            if (checkUser(user.ChatId))
+            if (CheckUser(user.ChatId))
                 return true;
-            return insertUser(user);
+            return InsertUser(user);
         }
 
         public static bool InsertMessage(DBMessage msg)
@@ -62,7 +62,7 @@ namespace PgData.DataBase
             par.Add(new NpgsqlParameter("message_type_id", ((int)msg.MessageTypeId)));
             par.Add(new NpgsqlParameter("text", msg.Text.Truncate(4000)));
             par.Add(new NpgsqlParameter("additional_info", ""));
-            var insState = pgDB.execNonQuery(query, par);
+            var insState = pgDB.ExecuteNonQuery(query, par);
             return insState;
         }
 

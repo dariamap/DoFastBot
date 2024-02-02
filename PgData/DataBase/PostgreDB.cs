@@ -13,7 +13,7 @@ namespace PgData.DataBase
         {
             _connectionString = configuration.GetConnectionString("PGDataBase");
         }
-        public DataTable getData(string query, params NpgsqlParameter[] pgParameters)
+        public DataTable GetData(string query, params NpgsqlParameter[] pgParameters)
         {
             using (var connection = new NpgsqlConnection(_connectionString))
             {
@@ -38,11 +38,11 @@ namespace PgData.DataBase
                 }
             }
         }
-        public DataTable getData(string query, List<NpgsqlParameter> pgParameters)
+        public DataTable GetData(string query, List<NpgsqlParameter> pgParameters)
         {
-           return getData(query,pgParameters.ToArray());
+           return GetData(query,pgParameters.ToArray());
         }
-        public object getValue(string query, params NpgsqlParameter[] pgParameters )
+        public object GetValue(string query, params NpgsqlParameter[] pgParameters )
         {
             using (var connection = new NpgsqlConnection(_connectionString))
             {
@@ -63,11 +63,11 @@ namespace PgData.DataBase
                 }
             }
         }
-        public object getValue(string query, List<NpgsqlParameter> pgParameters)
+        public object GetValue(string query, List<NpgsqlParameter> pgParameters)
         {
-            return getValue(query,pgParameters.ToArray());
+            return GetValue(query,pgParameters.ToArray());
         }
-        public bool execNonQuery(string query, params NpgsqlParameter[] pgParameters)
+        public bool ExecuteNonQuery(string query, params NpgsqlParameter[] pgParameters)
         {
             try
             {
@@ -95,9 +95,9 @@ namespace PgData.DataBase
                 return false;
             }
         }
-        public bool execNonQuery(string query, List<NpgsqlParameter> pgParameters)
+        public bool ExecuteNonQuery(string query, List<NpgsqlParameter> pgParameters)
         {
-            return execNonQuery(query, pgParameters.ToArray());
+            return ExecuteNonQuery(query, pgParameters.ToArray());
             
         }
 
