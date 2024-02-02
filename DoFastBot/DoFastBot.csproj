@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Core\Core.csproj" />
     <ProjectReference Include="..\PgData\PgData.csproj" />
     <ProjectReference Include="..\WBApiWorker\WBApiWorker.csproj" />
   </ItemGroup>

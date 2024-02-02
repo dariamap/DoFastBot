@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PgData", "PgData\PgData.csp
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WBApiWorker", "WBApiWorker\WBApiWorker.csproj", "{44520C39-9219-4686-90EA-E58F85C118D6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Core", "Core\Core.csproj", "{8DB89C30-2F34-4A10-B77C-A1CED1B37B7A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{44520C39-9219-4686-90EA-E58F85C118D6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{44520C39-9219-4686-90EA-E58F85C118D6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{44520C39-9219-4686-90EA-E58F85C118D6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8DB89C30-2F34-4A10-B77C-A1CED1B37B7A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8DB89C30-2F34-4A10-B77C-A1CED1B37B7A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8DB89C30-2F34-4A10-B77C-A1CED1B37B7A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8DB89C30-2F34-4A10-B77C-A1CED1B37B7A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

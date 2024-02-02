@@ -5,6 +5,7 @@ using PgData.DataBase.Class;
 using System;
 using System.Collections.Generic;
 using Telegram.Bot.Types;
+using Core.Classes;
 
 namespace PgData.DataBase
 {
@@ -48,5 +49,22 @@ namespace PgData.DataBase
                 return true;
             return insertUser(user);
         }
+
+        public static bool InsertMessage(DBMessage msg)
+        {
+
+            var query = @"INSERT INTO reports_obj.wbtg_messages(chat_id,telegram_id,send_date,message_type_id,text,additional_info) 
+                                            values (@chat_id,@telegram_id,@send_date,@message_type_id,@text,@additional_info)";
+            List<NpgsqlParameter> par = new List<NpgsqlParameter>();
+            par.Add(new NpgsqlParameter("chat_id", msg.ChatId));
+            par.Add(new NpgsqlParameter("telegram_id", msg.TelegramId));
+            par.Add(new NpgsqlParameter("send_date", DateTime.Now));
+            par.Add(new NpgsqlParameter("message_type_id", ((int)msg.MessageTypeId)));
+            par.Add(new NpgsqlParameter("text", msg.Text.Truncate(4000)));
+            par.Add(new NpgsqlParameter("additional_info", ""));
+            var insState = pgDB.execNonQuery(query, par);
+            return insState;
+        }
+
     }
 }
