@@ -29,7 +29,7 @@ namespace DoFastBot
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
-            DataAccess.setConnection(Configuration);
+            DataAccess.SetConnection(Configuration);
             services.AddControllers().AddNewtonsoftJson(); 
             services.AddSwaggerGen(c =>
             {

@@ -21,7 +21,7 @@ namespace DoFastBot.Controllers
         {
             try
             {
-                var ret = MainFunctions.recUpdate(update);
+                var ret = MainFunctions.Update(update);
                 return Ok();
             }
             catch (Exception ex)

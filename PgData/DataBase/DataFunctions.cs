@@ -128,7 +128,7 @@ namespace PgData.DataBase
             }
             return ob;
         }
-        public static DBUser castUserToDB(User user, long ChatId)
+        public static DBUser CastUserToDB(User user, long ChatId)
         {
             DBUser dbUser = new DBUser()
             {
