@@ -3,6 +3,8 @@ using System.Data;
 using System;
 using PgData.DataBase.Class;
 using Telegram.Bot.Types;
+using System.Security.Cryptography.X509Certificates;
+using System.Reflection;
 
 namespace PgData.DataBase
 {
@@ -10,10 +12,15 @@ namespace PgData.DataBase
     {
         public static List<T> BindDataList<T>(DataTable dt)
         {
-            List<string> columns = new List<string>();
+            List<ColumnNames> columns = new List<ColumnNames>();
             foreach (DataColumn dc in dt.Columns)
             {
-                columns.Add(dc.ColumnName.Replace("_",""));
+                var column = new ColumnNames()
+                {
+                    DbName = dc.ColumnName,
+                    Name = dc.ColumnName.Replace("_", "").ToUpper()
+                };
+                columns.Add(column);
             }
 
             var fields = typeof(T).GetFields();
@@ -27,7 +34,7 @@ namespace PgData.DataBase
 
                 foreach (var fieldInfo in fields)
                 {
-                    if (columns.Contains(fieldInfo.Name))
+                    if (columns.Where(o=>o.Name==fieldInfo.Name.ToUpper()).First() != null)
                     {
                         fieldInfo.SetValue(ob, dr[fieldInfo.Name]);
                     }
@@ -35,13 +42,22 @@ namespace PgData.DataBase
 
                 foreach (var propertyInfo in properties)
                 {
-                    if (columns.Contains(propertyInfo.Name.ToUpper()))
+                    if (columns.Where(o => o.Name == propertyInfo.Name.ToUpper()).First() != null)
                     {
-                        if (dr[propertyInfo.Name].GetType().ToString() == "System.DBNull")
+                        var colName = columns.Where(o => o.Name == propertyInfo.Name.ToUpper()).FirstOrDefault();
+                        if (dr[colName.DbName].GetType().ToString() == "System.DBNull")
                         {
                             continue;
                         }
-                        propertyInfo.SetValue(ob, Convert.ChangeType(dr[propertyInfo.Name], propertyInfo.PropertyType));
+                        if (propertyInfo.PropertyType.IsEnum)
+                        {
+                            var convertedValue = Enum.Parse(propertyInfo.PropertyType, dr[colName.DbName].ToString());
+                            propertyInfo.SetValue(ob, convertedValue);
+                        }
+                        else
+                        {
+                            propertyInfo.SetValue(ob, Convert.ChangeType(dr[colName.DbName], propertyInfo.PropertyType));
+                        }
                     }
                 }
 
@@ -52,10 +68,15 @@ namespace PgData.DataBase
         }
         public static T BindDataFirstRow<T>(DataTable dt)
         {
-            List<string> columns = new List<string>();
+            List<ColumnNames> columns = new List<ColumnNames>();
             foreach (DataColumn dc in dt.Columns)
             {
-                columns.Add(dc.ColumnName.Replace("_", ""));
+                var column = new ColumnNames()
+                {
+                    DbName = dc.ColumnName,
+                    Name = dc.ColumnName.Replace("_", "").ToUpper()
+                };
+                columns.Add(column);
             }
             var ob = Activator.CreateInstance<T>();
 
@@ -69,7 +90,7 @@ namespace PgData.DataBase
 
                 foreach (var fieldInfo in fields)
                 {
-                    if (columns.Contains(fieldInfo.Name))
+                    if (columns.Where(o => o.Name == fieldInfo.Name.ToUpper()).First() != null)
                     {
                         fieldInfo.SetValue(ob, dr[fieldInfo.Name]);
                     }
@@ -77,9 +98,30 @@ namespace PgData.DataBase
 
                 foreach (var propertyInfo in properties)
                 {
-                    if (columns.Contains(propertyInfo.Name.ToUpper()))
+                    if (columns.Where(o => o.Name == propertyInfo.Name.ToUpper()).First() != null)
                     {
-                        propertyInfo.SetValue(ob, Convert.ChangeType(dr[propertyInfo.Name], propertyInfo.PropertyType));
+                        try
+                        {
+                            var colName = columns.Where(o => o.Name == propertyInfo.Name.ToUpper()).FirstOrDefault();
+                            if (dr[colName.DbName].GetType().ToString() == "System.DBNull")
+                            {
+                                continue;
+                            }
+                            if (propertyInfo.PropertyType.IsEnum)
+                            {
+                                var convertedValue = Enum.Parse(propertyInfo.PropertyType, dr[colName.DbName].ToString());
+                                propertyInfo.SetValue(ob, convertedValue);
+                            }
+                            else
+                            {
+                                propertyInfo.SetValue(ob, Convert.ChangeType(dr[colName.DbName], propertyInfo.PropertyType));
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            
+                            return ob;
+                        }
                     }
                 }
                 return ob;
@@ -98,5 +140,10 @@ namespace PgData.DataBase
             };
             return dbUser;            
         }
+    }
+    internal class ColumnNames
+    {
+        public string Name { get; set; }
+        public string DbName { get; set; }
     }
 }

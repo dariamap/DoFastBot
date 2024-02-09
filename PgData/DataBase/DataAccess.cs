@@ -29,6 +29,13 @@ namespace PgData.DataBase
             }
             return false;
         }
+        public static DBUser GetUser(long chatId)
+        {
+            var query = "SELECT * FROM reports_obj.wbtg_users WHERE chat_id=@chat_id";
+            var dataSet=pgDB.getData(query, new NpgsqlParameter("chat_id", chatId));
+            var dbUser = DataFunctions.BindDataFirstRow<DBUser>(dataSet);
+            return dbUser;
+        }
         public static bool insertUser(DBUser user)
         {
 
@@ -61,7 +68,105 @@ namespace PgData.DataBase
             par.Add(new NpgsqlParameter("send_date", DateTime.Now));
             par.Add(new NpgsqlParameter("message_type_id", ((int)msg.MessageTypeId)));
             par.Add(new NpgsqlParameter("text", msg.Text.Truncate(4000)));
-            par.Add(new NpgsqlParameter("additional_info", ""));
+            if (msg.AdditionalInfo != null)
+            { par.Add(new NpgsqlParameter("additional_info", msg.AdditionalInfo.Truncate(4000)));
+            }
+            else
+            {
+                par.Add(new NpgsqlParameter("additional_info", ""));
+            }
+            var insState = pgDB.execNonQuery(query, par);
+            return insState;
+        }
+
+        public static DBMessage GetLastMessage(long chatId)
+        {
+            var query = @"select * from reports_obj.wbtg_messages where chat_id=@chat_id ORDER BY send_date desc fetch first 1 rows only";
+            var msg = pgDB.getData(query, new NpgsqlParameter("chat_id", chatId));
+            var dbMsg=DataFunctions.BindDataFirstRow<DBMessage>(msg);
+            return dbMsg;
+        }
+        public static DBMessage GetMessageById(long msgId)
+        {
+            var query = @"select * from reports_obj.wbtg_messages where telegram_id=@msgId ORDER BY send_date desc fetch first 1 rows only";
+            var msg = pgDB.getData(query, new NpgsqlParameter("msgId", msgId));
+            var dbMsg = DataFunctions.BindDataFirstRow<DBMessage>(msg);
+            return dbMsg;
+        }
+
+        public static bool SetMessageAnswered(long msgId)
+        {
+
+            var query = @"UPDATE reports_obj.wbtg_messages SET is_answered=1 WHERE id=@msgId";
+
+            var updState = pgDB.execNonQuery(query, new NpgsqlParameter("msgId", msgId));
+            return updState;
+        }
+
+
+        public static bool InsertOrUpdateApiKey(DBApiKey dBApiKey)
+        {
+            if (dBApiKey.ShopId == 0)
+            {
+                var shops = GetShopsByChatId(dBApiKey.ChatId);
+                DBShop shop = new DBShop()
+                { Name = "Кабинет " + (shops.Count() + 1).ToString(),
+                  UserID = GetUser(dBApiKey.ChatId).Id  
+                };
+                var shopId = InsertNewShop(shop);
+                if (shopId <= 0) {
+                    throw new Exception("Не удалось добавить кабинет");
+                }
+                dBApiKey.ShopId = shopId;
+            }
+            var query = @"INSERT INTO reports_obj.wbtg_api_keys(api_type_id, chat_id, value,shop_id)
+                            VALUES(@api_type_id, @chat_id, @value, @shop_id)
+                            ON CONFLICT(api_type_id, chat_id, shop_id)
+                            DO UPDATE SET value = @value2";
+
+            List<NpgsqlParameter> par = new List<NpgsqlParameter>();
+            par.Add(new NpgsqlParameter("api_type_id", ((int)dBApiKey.APITypeId)));
+            par.Add(new NpgsqlParameter("chat_id", dBApiKey.ChatId));
+            par.Add(new NpgsqlParameter("value", dBApiKey.Value));
+            par.Add(new NpgsqlParameter("shop_id", dBApiKey.ShopId));
+            par.Add(new NpgsqlParameter("value2", dBApiKey.Value));
+           
+            var insState = pgDB.execNonQuery(query, par);
+            return insState;
+        }
+        public static string GetTokenByChatId(long chatId, APITypes apiType)
+        {
+            var query = "SELECT value FROM reports_obj.wbtg_api_keys WHERE chat_id=@chat_id AND api_type_id=@api_type_id";
+            string token = (string)pgDB.getValue(query, new NpgsqlParameter("chat_id", chatId), new NpgsqlParameter("api_type_id", (int)apiType));
+            return token;
+        }
+
+        public static List<DBShop> GetShopsByChatId(long chatId)
+        {
+            var query = @"SELECT shop.* from reports_obj.wbtg_shops shop, reports_obj.wbtg_users users 
+                                where shop.user_id=users.id AND shop.is_deleted=0
+	                            and users.chat_id=@chat_id";
+            var msg = pgDB.getData(query, new NpgsqlParameter("chat_id", chatId));
+            var dbShops = DataFunctions.BindDataList<DBShop>(msg);
+            return dbShops;
+        }
+
+        public static long InsertNewShop(DBShop shop)
+        {
+            var query = @"INSERT INTO reports_obj.wbtg_shops (name,user_id) VALUES (@name,@user_id) RETURNING id";
+            List<NpgsqlParameter> par = new List<NpgsqlParameter>();
+            par.Add(new NpgsqlParameter("user_id", shop.UserID));
+            par.Add(new NpgsqlParameter("name", shop.Name));
+            var insState = pgDB.execNonQueryInsert(query, par);
+            return insState;
+        }
+
+        public static bool UpdateShopName(string name,long shopId)
+        {
+            var query = @"Update reports_obj.wbtg_shops SET NAME=@name WHERE id=@shopId";
+            List<NpgsqlParameter> par = new List<NpgsqlParameter>();
+            par.Add(new NpgsqlParameter("name", name));
+            par.Add(new NpgsqlParameter("shopId", shopId));
             var insState = pgDB.execNonQuery(query, par);
             return insState;
         }

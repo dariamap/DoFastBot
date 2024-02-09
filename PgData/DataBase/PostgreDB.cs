@@ -101,5 +101,45 @@ namespace PgData.DataBase
             
         }
 
+        public long execNonQueryInsert(string query, params NpgsqlParameter[] pgParameters)
+        {
+            try
+            {
+                using (var connection = new NpgsqlConnection(_connectionString))
+                {
+
+                    connection.Open();
+                    using (var command = new NpgsqlCommand(query, connection))
+                    {
+
+                        if (pgParameters != null)
+                        {
+                            foreach (var prm in pgParameters)
+                            {
+                                command.Parameters.Add(prm);
+                            }
+                        }
+                        var result = command.ExecuteScalar();
+
+                        if (result != null)
+                        {
+                            int insertedSerial = Convert.ToInt32(result);
+                            return insertedSerial;
+                        }
+                        return -1;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return -1;
+            }
+        }
+        public long execNonQueryInsert(string query, List<NpgsqlParameter> pgParameters)
+        {
+            return execNonQueryInsert(query, pgParameters.ToArray());
+
+        }
+
     }
 }

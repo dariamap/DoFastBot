@@ -13,6 +13,9 @@ using WBApiWorker.Classes;
 using WBApiWorker;
 using System;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using PgData.DataBase.Class;
+using Core.Classes;
 
 namespace DoFastBot.BotFunctions
 {
@@ -40,6 +43,10 @@ namespace DoFastBot.BotFunctions
         }
         public static async Task<bool> recMessage(Message msg)
         {
+            if (msg.Text.LastIndexOf("/") == -1) //не команда, а обычное сообщение
+            {
+                return GetTextMessage(msg);
+            }
             switch (msg.Text)
             {
                 case "/start":
@@ -52,7 +59,7 @@ namespace DoFastBot.BotFunctions
                     }
                     GenerateWelcomeMsg(msg, isExistUser);
                     break;
-                case "/getOrders":
+                case "/getorders":
                     SendOreders(msg);
                     break;
                 default:
@@ -62,22 +69,55 @@ namespace DoFastBot.BotFunctions
         }
         public static void GenerateWelcomeMsg(Message msg, bool isExistUser)
         {
-            string msgText = $"Добро пожаловать, {msg.From.FirstName}!";
-            List<List<InlineKeyboardButton>> rowList = new List<List<InlineKeyboardButton>>();
-            List<InlineKeyboardButton> keyboardButtonsRow1 = new List<InlineKeyboardButton>();
-            var buttonCreate = new InlineKeyboardButton(char.ConvertFromUtf32(0x2705) + "Добавить кабинет");
-            var createData = JsonConvert.SerializeObject(new ButtonCallback { Action = "Create" });
-            buttonCreate.CallbackData = createData;
-            keyboardButtonsRow1.Add(buttonCreate);
-            rowList.Add(keyboardButtonsRow1);
-            var keyboard = new InlineKeyboardMarkup(rowList);
-            var msgSend = client.SendTextMessageAsync(msg.Chat.Id, msgText, replyMarkup: keyboard);
+            if (DataAccess.GetShopsByChatId(msg.Chat.Id).Count == 0)
+            {
+                string msgText = $"Добро пожаловать, {msg.From.FirstName}!";
+                List<List<InlineKeyboardButton>> rowList = new List<List<InlineKeyboardButton>>();
+                List<InlineKeyboardButton> keyboardButtonsRow1 = new List<InlineKeyboardButton>();
+                var buttonCreate = new InlineKeyboardButton(char.ConvertFromUtf32(0x2705) + "Добавить кабинет");
+                var createData = JsonConvert.SerializeObject(new ButtonCallback { Action = "Create" });
+                buttonCreate.CallbackData = createData;
+                keyboardButtonsRow1.Add(buttonCreate);
+                rowList.Add(keyboardButtonsRow1);
+                var keyboard = new InlineKeyboardMarkup(rowList);
+                var msgSend = client.SendTextMessageAsync(msg.Chat.Id, msgText, replyMarkup: keyboard);
+            }
+            else
+            {
+                string msgText = $"{msg.From.FirstName}, что будем делать?";
+                List<List<InlineKeyboardButton>> rowList = new List<List<InlineKeyboardButton>>();
 
+                var shops = DataAccess.GetShopsByChatId(msg.Chat.Id);
+                foreach ( var shop in shops )
+                {
+                    List<InlineKeyboardButton> keyboardButtonsRow = new List<InlineKeyboardButton>();
+                    var buttonEdit = new InlineKeyboardButton(char.ConvertFromUtf32(0x270F) + " Изменить "+shop.Name);
+                    var editData = JsonConvert.SerializeObject(new ButtonCallback { Action = "Edit", ID=shop.ID });
+                    buttonEdit.CallbackData = editData;
+                    keyboardButtonsRow.Add(buttonEdit);
+                    rowList.Add(keyboardButtonsRow);
+                }
+                List<InlineKeyboardButton> keyboardButtonsRow1 = new List<InlineKeyboardButton>();
+                var buttonCreate = new InlineKeyboardButton(char.ConvertFromUtf32(0x2705) + " Добавить новый кабинет");
+                var createData = JsonConvert.SerializeObject(new ButtonCallback { Action = "Create" });
+                buttonCreate.CallbackData = createData;
+                keyboardButtonsRow1.Add(buttonCreate);
+                rowList.Add(keyboardButtonsRow1);
+                var keyboard = new InlineKeyboardMarkup(rowList);
+                var msgSend = client.SendTextMessageAsync(msg.Chat.Id, msgText, replyMarkup: keyboard);
+            }
         }
 
         public static void SendOreders(Message msg)
         {
-            string token = "eyJhbGciOiJFUzI1NiIsImtpZCI6IjIwMjMxMjI1djEiLCJ0eXAiOiJKV1QifQ.eyJlbnQiOjEsImV4cCI6MTcyMjExOTMzNCwiaWQiOiI0N2FlMTg5MS1iOTk3LTQ1MGQtYjliNC1jY2JkNDYzZjU4NDEiLCJpaWQiOjExMjk2NzA2LCJvaWQiOjY4OTc1MSwicyI6MTA3Mzc0MTg1Niwic2lkIjoiNWQxODg3OGMtYzA0MS00YzBhLTkwZDktMzdlN2E1MjBmZTEyIiwidCI6ZmFsc2UsInVpZCI6MTEyOTY3MDZ9.cq24uityXcXTVjjLVg9xvq5egq5xhGFaC2ilXousU-pWk08RIumO190TpeTwyyLNAbsX8Vc7mPCoqr2tCe518Q";
+            
+            //string token = "eyJhbGciOiJFUzI1NiIsImtpZCI6IjIwMjMxMjI1djEiLCJ0eXAiOiJKV1QifQ.eyJlbnQiOjEsImV4cCI6MTcyMjExOTMzNCwiaWQiOiI0N2FlMTg5MS1iOTk3LTQ1MGQtYjliNC1jY2JkNDYzZjU4NDEiLCJpaWQiOjExMjk2NzA2LCJvaWQiOjY4OTc1MSwicyI6MTA3Mzc0MTg1Niwic2lkIjoiNWQxODg3OGMtYzA0MS00YzBhLTkwZDktMzdlN2E1MjBmZTEyIiwidCI6ZmFsc2UsInVpZCI6MTEyOTY3MDZ9.cq24uityXcXTVjjLVg9xvq5egq5xhGFaC2ilXousU-pWk08RIumO190TpeTwyyLNAbsX8Vc7mPCoqr2tCe518Q";
+            string token= DataAccess.GetTokenByChatId(msg.Chat.Id, APITypes.Analitic);
+            if (token == "")
+            {
+                client.SendTextMessageAsync(msg.Chat.Id, "Не удалось получить API-Key Аналитики");
+                return;
+            }
             var lastDate = DateTime.Now.AddDays(-1);
             List<WBOrder> wBOrders = WBFunctions.GetWBOrders(token, lastDate);
             foreach (WBOrder bOrder in wBOrders)
@@ -88,29 +128,88 @@ namespace DoFastBot.BotFunctions
             }
         }
 
-        /*public static bool CheckReplyMessageText(Message msg)
+        public static bool GetTextMessage(Message msg)
         {
-            switch (msg.ReplyToMessage.Text)
+            DBMessage dBMessage = new DBMessage();
+            if (msg.ReplyToMessage ==null)
             {
-                case "/start":
-
-                    bool isExistUser = DataAccess.checkUser(msg.Chat.Id);
-                    if (!isExistUser)
-                    {
-                        var usr = DataFunctions.castUserToDB(msg.From, msg.Chat.Id);
-                        DataAccess.insertUser(usr);
-                    }
-                    GenerateWelcomeMsg(msg, isExistUser);
+                dBMessage=DataAccess.GetLastMessage(msg.Chat.Id);
+            }
+            else
+            {
+                dBMessage=DataAccess.GetMessageById(msg.ReplyToMessage.MessageId);
+            }
+            if (dBMessage.Id==0||dBMessage.IsAnswered==1)
+            {
+                client.SendTextMessageAsync(msg.Chat.Id, "Повторите запрос");
+                return false;
+            }
+            DoWorkWithTextMessage(msg, dBMessage);
+            return true;
+        }
+        public static bool DoWorkWithTextMessage(Message msg, DBMessage lastMessage)
+        {
+            bool result = false;
+            switch (lastMessage.MessageTypeId)
+            {
+                case Core.Classes.MessageType.RequestAnaliticApiKey:
+                    result=SetAnaliticApiKey( msg,  lastMessage);
                     break;
-                case "/getOrders":
-                    SendOreders(msg);
+                case Core.Classes.MessageType.EditShopName:
+                    result = SetNewShopName(msg, lastMessage);
                     break;
                 default:
-                    return true;
+                    break;
             }
+            if (result)
+            {
+                SetMessageAnswered(lastMessage.Id);
+            }
+            return result;
+        }
+        public static bool SetMessageAnswered(long dbMsgId)
+        {
+            return DataAccess.SetMessageAnswered(dbMsgId); 
+        }
 
-            return true;
-        }*/
+        public static bool SetAnaliticApiKey(Message msg, DBMessage lastMessage)
+        {
+            if (msg.Text.IsJwt()==null) 
+            {
+                client.SendTextMessageAsync(msg.Chat.Id, "Формат API-Key не верен, попробуйте еще раз");
+                return false;
+            }
+            DBApiKey dBApi = new DBApiKey { APITypeId = Core.Classes.APITypes.Analitic, ChatId = msg.Chat.Id, Value = msg.Text };
+            if (lastMessage.AdditionalInfo != "")
+            {
+                ButtonCallback shopInfo = JsonConvert.DeserializeObject<ButtonCallback>(lastMessage.AdditionalInfo);
+                dBApi.ShopId = shopInfo.ID;
+            }
+            
+                
+            var current = DataAccess.InsertOrUpdateApiKey(dBApi);
+            if (current)
+            {
+                client.SendTextMessageAsync(msg.Chat.Id, "API-Key аналитики успешно установлен");
+                return true;
+            }
+            
+            return false;
+        }
+        public static bool SetNewShopName(Message msg, DBMessage lastMessage)
+        {
+            ButtonCallback shopInfo = JsonConvert.DeserializeObject<ButtonCallback>(lastMessage.AdditionalInfo);
+
+            var current= DataAccess.UpdateShopName(msg.Text.Truncate(10), shopInfo.ID);
+
+            if (current)
+            {
+                client.SendTextMessageAsync(msg.Chat.Id, $"Назавние {msg.Text.Truncate(10)} принято");
+                return true;
+            }
+            return false;
+        }
+
 
     }
 }
