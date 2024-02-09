@@ -101,7 +101,7 @@ namespace PgData.DataBase
             
         }
 
-        public long execNonQueryInsert(string query, params NpgsqlParameter[] pgParameters)
+        public long ExecuteNonQueryInsert(string query, params NpgsqlParameter[] pgParameters)
         {
             try
             {
@@ -135,9 +135,9 @@ namespace PgData.DataBase
                 return -1;
             }
         }
-        public long execNonQueryInsert(string query, List<NpgsqlParameter> pgParameters)
+        public long ExecuteNonQueryInsert(string query, List<NpgsqlParameter> pgParameters)
         {
-            return execNonQueryInsert(query, pgParameters.ToArray());
+            return ExecuteNonQueryInsert(query, pgParameters.ToArray());
 
         }
 

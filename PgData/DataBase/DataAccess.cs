@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using Telegram.Bot.Types;
 using Core.Classes;
+using System.Security.AccessControl;
 
 namespace PgData.DataBase
 {
@@ -29,7 +30,7 @@ namespace PgData.DataBase
             }
             return false;
         }
-        public static bool insertUser(DBUser user)
+        public static bool InsertUser(DBUser user)
         {
 
             var query = @"INSERT INTO reports_obj.wbtg_users (username,first_name,last_name,registration_date,chat_id) 
@@ -68,21 +69,21 @@ namespace PgData.DataBase
             {
                 par.Add(new NpgsqlParameter("additional_info", ""));
             }
-            var insState = pgDB.execNonQuery(query, par);
+            var insState = pgDB.ExecuteNonQuery(query, par);
             return insState;
         }
 
         public static DBMessage GetLastMessage(long chatId)
         {
             var query = @"select * from reports_obj.wbtg_messages where chat_id=@chat_id ORDER BY send_date desc fetch first 1 rows only";
-            var msg = pgDB.getData(query, new NpgsqlParameter("chat_id", chatId));
+            var msg = pgDB.GetData(query, new NpgsqlParameter("chat_id", chatId));
             var dbMsg=DataFunctions.BindDataFirstRow<DBMessage>(msg);
             return dbMsg;
         }
         public static DBMessage GetMessageById(long msgId)
         {
             var query = @"select * from reports_obj.wbtg_messages where telegram_id=@msgId ORDER BY send_date desc fetch first 1 rows only";
-            var msg = pgDB.getData(query, new NpgsqlParameter("msgId", msgId));
+            var msg = pgDB.GetData(query, new NpgsqlParameter("msgId", msgId));
             var dbMsg = DataFunctions.BindDataFirstRow<DBMessage>(msg);
             return dbMsg;
         }
@@ -92,7 +93,7 @@ namespace PgData.DataBase
 
             var query = @"UPDATE reports_obj.wbtg_messages SET is_answered=1 WHERE id=@msgId";
 
-            var updState = pgDB.execNonQuery(query, new NpgsqlParameter("msgId", msgId));
+            var updState = pgDB.ExecuteNonQuery(query, new NpgsqlParameter("msgId", msgId));
             return updState;
         }
 
@@ -124,13 +125,13 @@ namespace PgData.DataBase
             par.Add(new NpgsqlParameter("shop_id", dBApiKey.ShopId));
             par.Add(new NpgsqlParameter("value2", dBApiKey.Value));
            
-            var insState = pgDB.execNonQuery(query, par);
+            var insState = pgDB.ExecuteNonQuery(query, par);
             return insState;
         }
         public static string GetTokenByChatId(long chatId, APITypes apiType)
         {
             var query = "SELECT value FROM reports_obj.wbtg_api_keys WHERE chat_id=@chat_id AND api_type_id=@api_type_id";
-            string token = (string)pgDB.getValue(query, new NpgsqlParameter("chat_id", chatId), new NpgsqlParameter("api_type_id", (int)apiType));
+            string token = (string)pgDB.GetValue(query, new NpgsqlParameter("chat_id", chatId), new NpgsqlParameter("api_type_id", (int)apiType));
             return token;
         }
 
@@ -139,7 +140,7 @@ namespace PgData.DataBase
             var query = @"SELECT shop.* from reports_obj.wbtg_shops shop, reports_obj.wbtg_users users 
                                 where shop.user_id=users.id AND shop.is_deleted=0
 	                            and users.chat_id=@chat_id";
-            var msg = pgDB.getData(query, new NpgsqlParameter("chat_id", chatId));
+            var msg = pgDB.GetData(query, new NpgsqlParameter("chat_id", chatId));
             var dbShops = DataFunctions.BindDataList<DBShop>(msg);
             return dbShops;
         }
@@ -150,7 +151,7 @@ namespace PgData.DataBase
             List<NpgsqlParameter> par = new List<NpgsqlParameter>();
             par.Add(new NpgsqlParameter("user_id", shop.UserID));
             par.Add(new NpgsqlParameter("name", shop.Name));
-            var insState = pgDB.execNonQueryInsert(query, par);
+            var insState = pgDB.ExecuteNonQueryInsert(query, par);
             return insState;
         }
 
@@ -160,9 +161,15 @@ namespace PgData.DataBase
             List<NpgsqlParameter> par = new List<NpgsqlParameter>();
             par.Add(new NpgsqlParameter("name", name));
             par.Add(new NpgsqlParameter("shopId", shopId));
-            var insState = pgDB.execNonQuery(query, par);
+            var insState = pgDB.ExecuteNonQuery(query, par);
             return insState;
         }
-
+        public static DBUser GetUser(long chatId)
+        {
+            var query = "SELECT * FROM reports_obj.wbtg_users WHERE chat_id=@chat_id";
+            var DBUser = pgDB.GetData(query, new NpgsqlParameter("chat_id", chatId));
+            var user = DataFunctions.BindDataFirstRow<DBUser>(DBUser);
+            return user;
+        }
     }
 }
