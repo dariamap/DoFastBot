@@ -15,27 +15,35 @@ namespace PgData.DataBase
         }
         public DataTable GetData(string query, params NpgsqlParameter[] pgParameters)
         {
-            using (var connection = new NpgsqlConnection(_connectionString))
+            try
             {
-
-                connection.Open();
-                using (var command = new NpgsqlCommand(query, connection))
+                using (var connection = new NpgsqlConnection(_connectionString))
                 {
 
-                    if (pgParameters != null)
+                    connection.Open();
+                    using (var command = new NpgsqlCommand(query, connection))
                     {
-                        foreach (var prm in pgParameters)
+
+                        if (pgParameters != null)
                         {
-                            command.Parameters.Add(prm);
+                            foreach (var prm in pgParameters)
+                            {
+                                command.Parameters.Add(prm);
+                            }
+                        }
+                        using (var adapter = new NpgsqlDataAdapter(command))
+                        {
+                            var dataTable = new DataTable();
+                            adapter.Fill(dataTable);
+                            return dataTable;
                         }
                     }
-                    using (var adapter = new NpgsqlDataAdapter(command))
-                    {
-                        var dataTable = new DataTable();
-                        adapter.Fill(dataTable);
-                        return dataTable;
-                    }
                 }
+            }
+            catch (Exception ex)
+            {
+                var dataTable = new DataTable();
+                return dataTable;
             }
         }
         public DataTable GetData(string query, List<NpgsqlParameter> pgParameters)

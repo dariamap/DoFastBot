@@ -35,5 +35,6 @@ namespace WBApiWorker.Classes
         public string sticker { get; set; }
         public string gNumber { get; set; }
         public string srid { get; set; }
+        public string ImageUrl { get; set; }
     }
 }

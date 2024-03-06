@@ -128,11 +128,12 @@ namespace PgData.DataBase
             var insState = pgDB.ExecuteNonQuery(query, par);
             return insState;
         }
-        public static string GetTokenByChatId(long chatId, APITypes apiType)
+        public static List<DBApiKey> GetTokenByChatId(long chatId, APITypes apiType, long shopId=-1)
         {
-            var query = "SELECT value FROM reports_obj.wbtg_api_keys WHERE chat_id=@chat_id AND api_type_id=@api_type_id";
-            string token = (string)pgDB.GetValue(query, new NpgsqlParameter("chat_id", chatId), new NpgsqlParameter("api_type_id", (int)apiType));
-            return token;
+            var query = "SELECT * FROM reports_obj.wbtg_api_keys WHERE chat_id=@chat_id AND api_type_id=@api_type_id AND (shop_id=@shop_id or -1=@shop_id2)";
+            var tokens = pgDB.GetData(query, new NpgsqlParameter("chat_id", chatId), new NpgsqlParameter("api_type_id", (int)apiType), new NpgsqlParameter("shop_id", shopId), new NpgsqlParameter("shop_id2", shopId));
+            var dbtokens = DataFunctions.BindDataList<DBApiKey>(tokens);
+            return dbtokens;
         }
 
         public static List<DBShop> GetShopsByChatId(long chatId)

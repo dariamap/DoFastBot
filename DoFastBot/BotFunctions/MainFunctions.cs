@@ -16,6 +16,10 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using PgData.DataBase.Class;
 using Core.Classes;
+using System.IO;
+using System.Net.Http;
+using System.Data.SqlTypes;
+using System.Globalization;
 
 namespace DoFastBot.BotFunctions
 {
@@ -60,10 +64,43 @@ namespace DoFastBot.BotFunctions
                     GenerateWelcomeMessage(msg, isExistUser);
                     break;
                 case "/getorders":
-                    SendOreders(msg);
+                    await GetOrdersFirst(msg);
+                    //SendOreders(msg);
                     break;
                 default:
                     return true;
+            }
+            return true;
+        }
+        public static async Task<bool> GetOrdersFirst(Message msg)
+        {
+            string msgText = $"{msg.From.FirstName}, по какому кабинету прислать заказы?";
+            List<List<InlineKeyboardButton>> rowList = new List<List<InlineKeyboardButton>>();
+
+            var shops = DataAccess.GetShopsByChatId(msg.Chat.Id);
+            if (shops.Count < 2)
+            {
+                await MakeCalendar(msg, -1);
+            }
+            else
+            {
+                foreach (var shop in shops)
+                {
+                    List<InlineKeyboardButton> keyboardButtonsRow = new List<InlineKeyboardButton>();
+                    var buttonEdit = new InlineKeyboardButton(char.ConvertFromUtf32(0x270F) + " " + shop.Name);
+                    var editData = JsonConvert.SerializeObject(new ButtonCallback { Action = "GetOrders", ID = shop.ID });
+                    buttonEdit.CallbackData = editData;
+                    keyboardButtonsRow.Add(buttonEdit);
+                    rowList.Add(keyboardButtonsRow);
+                }
+                List<InlineKeyboardButton> keyboardButtonsRow1 = new List<InlineKeyboardButton>();
+                var buttonCreate = new InlineKeyboardButton("По всем");
+                var createData = JsonConvert.SerializeObject(new ButtonCallback { Action = "GetOrders", ID=-1 });
+                buttonCreate.CallbackData = createData;
+                keyboardButtonsRow1.Add(buttonCreate);
+                rowList.Add(keyboardButtonsRow1);
+                var keyboard = new InlineKeyboardMarkup(rowList);
+                var msgSend = await client.SendTextMessageAsync(msg.Chat.Id, msgText, replyMarkup: keyboard);
             }
             return true;
         }
@@ -108,24 +145,112 @@ namespace DoFastBot.BotFunctions
             }
         }
 
-        public static void SendOreders(Message msg)
+        public static async Task<bool> MakeCalendar(Message msg, long shopId=-1)
+        {
+            var inlineKeyboard = GenerateCalendarKeyboard(DateTime.Now.Year,DateTime.Now.Month, shopId);
+            await client.SendTextMessageAsync(msg.Chat.Id, "Выберите дату:", replyMarkup: inlineKeyboard);
+            return true;
+        }
+        public static InlineKeyboardMarkup GenerateCalendarKeyboard(int year, int month, long shopId=-1)
+        {
+            var daysInMonth = DateTime.DaysInMonth(year, month);
+            var firstDayOfMonth = new DateTime(year, month, 1).DayOfWeek;
+
+            var keyboardInline = new List<List<InlineKeyboardButton>>();
+            CultureInfo ci = new CultureInfo("ru-RU");
+            var monthName = new DateTime(year, month, 1).ToString("MMM", ci);
+
+            var infoRow = new List<InlineKeyboardButton>
+                {   InlineKeyboardButton.WithCallbackData($"{monthName} {year}г.", "ignore")
+                };
+            keyboardInline.Add(infoRow);
+            var daysOfWeekRow = new List<InlineKeyboardButton>
+                {
+                    InlineKeyboardButton.WithCallbackData("Пн", "ignore"),
+                    InlineKeyboardButton.WithCallbackData("Вт", "ignore"),
+                    InlineKeyboardButton.WithCallbackData("Ср", "ignore"),
+                    InlineKeyboardButton.WithCallbackData("Чт", "ignore"),
+                    InlineKeyboardButton.WithCallbackData("Пт", "ignore"),
+                    InlineKeyboardButton.WithCallbackData("Сб", "ignore"),
+                    InlineKeyboardButton.WithCallbackData("Вс", "ignore")
+                };
+            keyboardInline.Add(daysOfWeekRow);
+
+            var daysRow = new List<InlineKeyboardButton>();
+            // Fill in the blanks for days before the first of the month
+            for (int i = 1; i < (int)firstDayOfMonth; i++)
+            {
+                daysRow.Add(InlineKeyboardButton.WithCallbackData(" ", "ignore"));
+            }
+
+            for (int day = 1; day <= daysInMonth; day++)
+            {
+                daysRow.Add(InlineKeyboardButton.WithCallbackData(day.ToString(), $"SELECT_{year}_{month}_{day}_{shopId}"));
+                if (((day + (int)firstDayOfMonth) % 7 == 1) || day == daysInMonth)
+                {
+                    if (day == daysInMonth)
+                    {
+                        while (daysRow.Count % 7 != 0)
+                        {
+                            daysRow.Add(InlineKeyboardButton.WithCallbackData(" ", "ignore"));
+                        }
+                    }
+                    keyboardInline.Add(new List<InlineKeyboardButton>(daysRow));
+                    
+                    daysRow.Clear();
+                }
+            }
+
+            var navigationRow = new List<InlineKeyboardButton>
+                {
+                    InlineKeyboardButton.WithCallbackData("<", $"PREV_{year}_{month}_{shopId}"),
+                    InlineKeyboardButton.WithCallbackData(">", $"NEXT_{year}_{month}_{shopId}")
+                };
+            keyboardInline.Add(navigationRow);
+
+            return new InlineKeyboardMarkup(keyboardInline);
+        }
+
+        public static async Task<bool> SendOreders(long chatId, DateTime selectedDate, long shopId=-1)
         {
             
             //string token = "eyJhbGciOiJFUzI1NiIsImtpZCI6IjIwMjMxMjI1djEiLCJ0eXAiOiJKV1QifQ.eyJlbnQiOjEsImV4cCI6MTcyMjExOTMzNCwiaWQiOiI0N2FlMTg5MS1iOTk3LTQ1MGQtYjliNC1jY2JkNDYzZjU4NDEiLCJpaWQiOjExMjk2NzA2LCJvaWQiOjY4OTc1MSwicyI6MTA3Mzc0MTg1Niwic2lkIjoiNWQxODg3OGMtYzA0MS00YzBhLTkwZDktMzdlN2E1MjBmZTEyIiwidCI6ZmFsc2UsInVpZCI6MTEyOTY3MDZ9.cq24uityXcXTVjjLVg9xvq5egq5xhGFaC2ilXousU-pWk08RIumO190TpeTwyyLNAbsX8Vc7mPCoqr2tCe518Q";
-            string token= DataAccess.GetTokenByChatId(msg.Chat.Id, APITypes.Analitic);
-            if (token == "")
+            var tokens= DataAccess.GetTokenByChatId(chatId, APITypes.Analitic, shopId);
+            foreach (var dbToken in tokens)
             {
-                client.SendTextMessageAsync(msg.Chat.Id, "Не удалось получить API-Key Аналитики");
-                return;
-            }
-            var lastDate = DateTime.Now.AddDays(-1);
-            List<WBOrder> wBOrders = WBFunctions.GetWBOrders(token, lastDate);
-            foreach (WBOrder bOrder in wBOrders)
-            {
-                if (bOrder == null) continue;
+                token = dbToken.Value;
+                if (token == "")
+                {
+                    client.SendTextMessageAsync(chatId, "Не удалось получить API-Key Аналитики");
+                    return false;
+                }
+                var lastDate = selectedDate;
+                List<WBOrder> wBOrders = WBFunctions.GetWBOrders(token, lastDate);
+                foreach (WBOrder bOrder in wBOrders)
+                {
+                    
+                    bool isSend = false;
+                    if (bOrder == null) continue;
+                    if (bOrder.ImageUrl != "")
+                    {
 
-                client.SendTextMessageAsync(msg.Chat.Id, JsonConvert.SerializeObject(bOrder), null, ParseMode.Markdown, replyMarkup: new ForceReplyMarkup { Selective = true });
+                        try
+                        {
+                            var sentMsg = await client.SendPhotoAsync(chatId, InputFile.FromUri(bOrder.ImageUrl), caption: JsonConvert.SerializeObject(bOrder));
+                            isSend = true;
+                        }
+                        catch
+                        {
+                            isSend = false;
+                        }
+                    }
+                    if (!isSend)
+                    {
+                        client.SendTextMessageAsync(chatId, JsonConvert.SerializeObject(bOrder));
+                    }
+                }
             }
+            return true;
         }
 
         public static bool GetTextMessage(Message msg)
